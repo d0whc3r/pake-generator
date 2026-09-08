@@ -97,8 +97,8 @@ the registry file and, with `--uninstall`, the installed app too.
 
 ## The pake-cli patch
 
-`patches/pake-cli@3.15.5.patch` (applied by pnpm on install, pinned in
-`package.json` under `pnpm.patchedDependencies`) makes popups work on macOS 26.
+`patches/pake-cli@3.16.1.patch` (applied by pnpm on install, pinned in
+`pnpm-workspace.yaml` under `patchedDependencies`) makes popups work on macOS 26.
 
 Pake builds a popup as a Tauri window, which crashes there. The patch answers
 wry with `NewWindowResponse::Allow` so the window is built from the
