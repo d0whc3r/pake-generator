@@ -30,25 +30,25 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@oclif/core": "4.14.0",
+    "@oclif/core": "5.0.0",
     "@semantic-release/commit-analyzer": "13.0.1",
     "@semantic-release/github": "12.0.9",
     "@semantic-release/release-notes-generator": "14.1.1",
     "@total-typescript/ts-reset": "0.6.1",
-    "@types/node": "26.3.0",
-    "@vitest/coverage-v8": "4.1.11",
+    "@types/node": "26.5.0",
+    "@vitest/coverage-v8": "5.0.0",
     "husky": "9.1.7",
-    "lint-staged": "17.3.0",
-    "oclif": "4.24.0",
-    "oxfmt": "0.65.0",
-    "oxlint": "1.80.0",
+    "lint-staged": "17.5.0",
+    "oclif": "5.0.1",
+    "oxfmt": "0.67.0",
+    "oxlint": "1.82.0",
     "oxlint-tsgolint": "7.0.2001",
-    "pake-cli": "3.15.7",
+    "pake-cli": "3.16.1",
     "semantic-release": "25.0.9",
-    "tsdown": "0.22.14",
-    "tsx": "4.23.12",
+    "tsdown": "0.23.0",
+    "tsx": "4.23.13",
     "typescript": "7.0.2",
-    "vitest": "4.1.11"
+    "vitest": "5.0.0"
   },
   "lint-staged": {
     "*": [
