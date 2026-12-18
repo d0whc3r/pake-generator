@@ -1,5 +1,61 @@
 # Changelog
 
+## claude@1.0.4 (2026-12-18)
+
+## [1.0.4](https://github.com/d0whc3r/pake-generator/compare/claude%401.0.3...claude%401.0.4) (2026-12-18)
+
+### Bug Fixes
+
+* recover stalled screen sharing in Slack, Discord and Telegram ([c459017](https://github.com/d0whc3r/pake-generator/commit/c4590174d1ef0fb037dd4ee6776e86648d99d458))
+
+## discord@1.0.4 (2026-12-18)
+
+## [1.0.4](https://github.com/d0whc3r/pake-generator/compare/discord%401.0.3...discord%401.0.4) (2026-12-18)
+
+### Bug Fixes
+
+* recover stalled screen sharing in Slack, Discord and Telegram ([c459017](https://github.com/d0whc3r/pake-generator/commit/c4590174d1ef0fb037dd4ee6776e86648d99d458))
+
+## figma@1.0.5 (2026-12-18)
+
+## [1.0.5](https://github.com/d0whc3r/pake-generator/compare/figma%401.0.4...figma%401.0.5) (2026-12-18)
+
+### Bug Fixes
+
+* recover stalled screen sharing in Slack, Discord and Telegram ([c459017](https://github.com/d0whc3r/pake-generator/commit/c4590174d1ef0fb037dd4ee6776e86648d99d458))
+
+## notion-calendar@1.0.8 (2026-12-18)
+
+## [1.0.8](https://github.com/d0whc3r/pake-generator/compare/notion-calendar%401.0.7...notion-calendar%401.0.8) (2026-12-18)
+
+### Bug Fixes
+
+* recover stalled screen sharing in Slack, Discord and Telegram ([c459017](https://github.com/d0whc3r/pake-generator/commit/c4590174d1ef0fb037dd4ee6776e86648d99d458))
+
+## notion@1.0.11 (2026-12-18)
+
+## [1.0.11](https://github.com/d0whc3r/pake-generator/compare/notion%401.0.10...notion%401.0.11) (2026-12-18)
+
+### Bug Fixes
+
+* recover stalled screen sharing in Slack, Discord and Telegram ([c459017](https://github.com/d0whc3r/pake-generator/commit/c4590174d1ef0fb037dd4ee6776e86648d99d458))
+
+## slack@1.0.18 (2026-12-18)
+
+## [1.0.18](https://github.com/d0whc3r/pake-generator/compare/slack%401.0.17...slack%401.0.18) (2026-12-18)
+
+### Bug Fixes
+
+* recover stalled screen sharing in Slack, Discord and Telegram ([c459017](https://github.com/d0whc3r/pake-generator/commit/c4590174d1ef0fb037dd4ee6776e86648d99d458))
+
+## telegram@1.0.6 (2026-12-18)
+
+## [1.0.6](https://github.com/d0whc3r/pake-generator/compare/telegram%401.0.5...telegram%401.0.6) (2026-12-18)
+
+### Bug Fixes
+
+* recover stalled screen sharing in Slack, Discord and Telegram ([c459017](https://github.com/d0whc3r/pake-generator/commit/c4590174d1ef0fb037dd4ee6776e86648d99d458))
+
 ## claude@1.0.3 (2026-12-18)
 
 ## [1.0.3](https://github.com/d0whc3r/pake-generator/compare/claude%401.0.2...claude%401.0.3) (2026-12-18)

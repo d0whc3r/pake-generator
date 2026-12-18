@@ -12,5 +12,5 @@
   "microphone": true,
   "camera": true,
   "targets": "apple",
-  "appVersion": "1.0.3"
+  "appVersion": "1.0.4"
 }
