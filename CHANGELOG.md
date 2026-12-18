@@ -1,5 +1,59 @@
 # Changelog
 
+## claude@1.0.3 (2026-12-18)
+
+## [1.0.3](https://github.com/d0whc3r/pake-generator/compare/claude%401.0.2...claude%401.0.3) (2026-12-18)
+
+### Bug Fixes
+
+* deps update ([464293e](https://github.com/d0whc3r/pake-generator/commit/464293ebc33da6851c5f067144d981346bd6a1cb))
+* slack improves ([e380643](https://github.com/d0whc3r/pake-generator/commit/e380643be76fdbeb28d399f066583c455414b0d8))
+
+## discord@1.0.3 (2026-12-18)
+
+## [1.0.3](https://github.com/d0whc3r/pake-generator/compare/discord%401.0.2...discord%401.0.3) (2026-12-18)
+
+### Bug Fixes
+
+* deps update ([464293e](https://github.com/d0whc3r/pake-generator/commit/464293ebc33da6851c5f067144d981346bd6a1cb))
+* slack improves ([e380643](https://github.com/d0whc3r/pake-generator/commit/e380643be76fdbeb28d399f066583c455414b0d8))
+
+## figma@1.0.4 (2026-12-18)
+
+## [1.0.4](https://github.com/d0whc3r/pake-generator/compare/figma%401.0.3...figma%401.0.4) (2026-12-18)
+
+### Bug Fixes
+
+* deps update ([464293e](https://github.com/d0whc3r/pake-generator/commit/464293ebc33da6851c5f067144d981346bd6a1cb))
+* slack improves ([e380643](https://github.com/d0whc3r/pake-generator/commit/e380643be76fdbeb28d399f066583c455414b0d8))
+
+## notion-calendar@1.0.7 (2026-12-18)
+
+## [1.0.7](https://github.com/d0whc3r/pake-generator/compare/notion-calendar%401.0.6...notion-calendar%401.0.7) (2026-12-18)
+
+### Bug Fixes
+
+* deps update ([464293e](https://github.com/d0whc3r/pake-generator/commit/464293ebc33da6851c5f067144d981346bd6a1cb))
+* slack improves ([e380643](https://github.com/d0whc3r/pake-generator/commit/e380643be76fdbeb28d399f066583c455414b0d8))
+
+## notion@1.0.10 (2026-12-18)
+
+## [1.0.10](https://github.com/d0whc3r/pake-generator/compare/notion%401.0.9...notion%401.0.10) (2026-12-18)
+
+### Bug Fixes
+
+* deps update ([464293e](https://github.com/d0whc3r/pake-generator/commit/464293ebc33da6851c5f067144d981346bd6a1cb))
+* slack improves ([e380643](https://github.com/d0whc3r/pake-generator/commit/e380643be76fdbeb28d399f066583c455414b0d8))
+
+## telegram@1.0.5 (2026-12-18)
+
+## [1.0.5](https://github.com/d0whc3r/pake-generator/compare/telegram%401.0.4...telegram%401.0.5) (2026-12-18)
+
+### Bug Fixes
+
+* deps update ([464293e](https://github.com/d0whc3r/pake-generator/commit/464293ebc33da6851c5f067144d981346bd6a1cb))
+* slack improves ([e380643](https://github.com/d0whc3r/pake-generator/commit/e380643be76fdbeb28d399f066583c455414b0d8))
+
 ## telegram@1.0.4 (2026-08-26)
 
 ## [1.0.4](https://github.com/d0whc3r/pake-generator/compare/telegram@1.0.3...telegram@1.0.4) (2026-08-26)
