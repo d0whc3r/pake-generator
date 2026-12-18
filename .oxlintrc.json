@@ -135,5 +135,12 @@
       }
     }
   ],
-  "ignorePatterns": ["dist/**", "dist-cli/**", "node_modules/**", ".agents/**", ".claude/**"]
+  "ignorePatterns": [
+    "dist/**",
+    "dist-cli/**",
+    "website/**",
+    "node_modules/**",
+    ".agents/**",
+    ".claude/**"
+  ]
 }

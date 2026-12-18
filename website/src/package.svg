@@ -1,0 +1,29 @@
+<svg viewBox="0 0 480 420" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#8496bf"/></pattern>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0v5" stroke="#fff" stroke-opacity=".35" stroke-width="2"/></pattern>
+  </defs>
+  <rect x="4" y="12" width="472" height="396" fill="url(#grid)" opacity=".55"/>
+  <path d="m93 311 156 85 213-112-172-64Z" fill="#192a5e" opacity=".22"/>
+  <g stroke="#122653" stroke-width="3" stroke-linejoin="round">
+    <path d="m84 185 157-82 155 82-156 85Z" fill="#142d82"/>
+    <path d="m84 185-49-51 156-81 50 50Z" fill="#668cff"/>
+    <path d="m241 103 51-51 153 82-49 51Z" fill="#9bb6ff"/>
+    <g transform="matrix(1 .46 0 1 152 8)">
+      <path d="M0 0h131l42 42v173H0Z" fill="#fffdf3"/>
+      <path d="M131 0v42h42" fill="#ffce3c"/>
+      <path stroke="#2654eb" stroke-width="8" d="M24 37h40M24 60h92M24 84h27m10 0h83M24 108h66"/>
+      <text x="20" y="161" fill="#102451" stroke="none" font-family="monospace" font-size="32" font-weight="bold">.json</text>
+    </g>
+    <path d="M84 185 240 269v123L84 308Z" fill="#315ae9"/>
+    <path d="m240 269 156-84v123l-156 84Z" fill="#163aaf"/>
+    <path d="m240 269 156-84v123l-156 84Z" fill="url(#hatch)"/>
+    <path d="m240 269 156-84 51 35-156 86Z" fill="#7097ff"/>
+    <path d="M84 185 240 269l-51 36L33 220Z" fill="#8babff"/>
+    <g transform="matrix(1 .54 0 1 112 273)">
+      <rect width="99" height="49" rx="4" fill="#ffda59"/>
+      <text x="9" y="32" fill="#122653" stroke="none" font-size="31" font-weight="bold" font-family="monospace">.app</text>
+    </g>
+    <path d="M356 326v-27m-9 13 9-13 9 4m9 13v-27m-9 13 9-13 9 4" stroke="#fff" fill="none"/>
+  </g>
+</svg>

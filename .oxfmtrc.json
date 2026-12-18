@@ -29,6 +29,9 @@
     ".claude/**",
     "dist/**",
     "dist-cli/**",
+    "website/dist/**",
+    "website/.astro/**",
+    "website/pnpm-lock.yaml",
     "CHANGELOG.md",
     "pnpm-lock.yaml"
   ]

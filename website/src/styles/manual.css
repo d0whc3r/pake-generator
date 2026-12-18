@@ -1,0 +1,110 @@
+/* Hallmark · custom · modern-minimal · illustrated packaging manual */
+/* Hallmark · pre-emit critique: P5 H4 E5 S4 R5 V4 · weakest: S, the package now identifies both file formats. */
+:root {
+  --sl-font: "Source Sans 3 Variable", sans-serif;
+  --display: "Space Grotesk Variable", sans-serif;
+  --sl-color-accent-low: #142a68;
+  --sl-color-accent: #4065ec;
+  --sl-color-accent-high: #abc6ff;
+  --sl-color-bg: #10182b;
+  --sl-color-bg-nav: #151f36;
+  --sl-color-bg-sidebar: var(--sl-color-bg);
+  --rule: #384562;
+  --ink: #132551;
+  --sun: #ffda59;
+  --sl-content-width: 46rem;
+}
+:root[data-theme="light"] {
+  --sl-color-bg: #fffdf6;
+  --sl-color-bg-nav: var(--sl-color-bg);
+  --sl-color-white: var(--ink);
+  --sl-color-text: #31415b;
+  --sl-color-accent: #254ae0;
+  --sl-color-accent-high: #183ab2;
+  --sl-color-accent-low: #e0e9ff;
+  --rule: #c8cfe1;
+}
+html,
+body {
+  overflow-x: clip;
+}
+:focus-visible {
+  outline: 3px solid var(--sl-color-accent-high);
+  outline-offset: 4px;
+}
+h1,
+h2,
+h3,
+.site-title {
+  font-family: var(--display);
+  letter-spacing: -0.03em;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.site-title {
+  color: var(--sl-color-white);
+  font-weight: 700;
+}
+.hero h1 {
+  font-size: clamp(2.85rem, 6.4vw, 5.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.hero .tagline {
+  max-width: 38ch;
+  line-height: 1.4;
+  font-size: 1.32rem;
+}
+.hero .sl-link-button.primary {
+  background: var(--sun);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px var(--ink);
+  border-radius: 0.45rem;
+  font-weight: 700;
+}
+.hero .sl-link-button.primary:hover {
+  transform: translateY(-2px);
+}
+.hero .sl-link-button.minimal {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+[data-has-hero] .hero {
+  padding-block: clamp(2rem, 5vw, 4.75rem);
+  gap: 2rem;
+}
+[data-has-hero] .sl-markdown-content p {
+  border-top: 1px solid var(--rule);
+  padding-block: 1.15rem;
+  margin: 0;
+  font-size: 1.12rem;
+}
+[data-has-hero] .sl-markdown-content p a {
+  font-family: var(--display);
+  font-weight: 650;
+  display: inline-block;
+  min-width: 14rem;
+  text-underline-offset: 0.24em;
+}
+[data-has-hero] .sl-markdown-content h2 {
+  margin-bottom: 1.3rem;
+}
+@media (max-width: 50rem) {
+  .hero img {
+    width: min(60%, 16rem);
+  }
+  [data-has-hero] .sl-markdown-content p a {
+    display: block;
+    min-width: 0;
+  }
+}
+.hero .sl-link-button:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

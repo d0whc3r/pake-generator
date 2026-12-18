@@ -5,6 +5,8 @@ Every app is a single JSON file in `apps/`; one command builds it with
 [Pake](https://github.com/tw93/pake) (Tauri + Rust) and installs it into
 `/Applications`.
 
+[Read the documentation](https://d0whc3r.github.io/pake-generator/)
+
 ```sh
 pnpm install
 pnpm pake install slack
