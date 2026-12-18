@@ -6,6 +6,7 @@
   "width": 1200,
   "height": 800,
   "hideTitleBar": true,
+  "inject": ["screen-share.js"],
   "microphone": true,
   "camera": true,
   "enableDragDrop": true,

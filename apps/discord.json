@@ -8,6 +8,7 @@
   "hideTitleBar": true,
   "newWindow": true,
   "safeDomain": "discord.com,*.discord.com,accounts.google.com",
+  "inject": ["screen-share.js"],
   "microphone": true,
   "camera": true,
   "targets": "apple",
