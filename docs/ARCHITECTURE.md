@@ -1,20 +1,24 @@
 # Architecture
 
-The repo is a registry of app configs plus a small oclif CLI that drives
-`pake-cli`. There is no runtime and no server: every command is a local build or
-a file edit.
+The repo is a registry of app configs plus a small `citty` CLI that drives `pake-cli`. There is no runtime and no server: every command is a local build or a file edit.
 
 ## Layout
 
 ```
 apps/                 registry: one <id>.json per app
 apps/inject/          JS/CSS snippets shared between apps
-src/cli.ts            oclif entry point
+src/cli.ts            citty entry point
 src/commands/         one file per command (add, build, install, ...)
-src/lib/core.ts       registry, state, versions, process helpers
+src/lib/paths.ts      repo root and canonical directory/binary paths
+src/lib/registry.ts   apps/<id>.json reads, writes, selection and bumping
+src/lib/state.ts      dist/state.json persistence
+src/lib/version.ts    semver bumping, URL validation, slugging, id parsing
+src/lib/exec.ts       spawnSync wrapper
+src/lib/cli-io.ts     CLI IO injection, CliError and unknown-flag checks
 src/lib/pake.ts       pake-cli invocation, bundle resolution, install/uninstall
 src/lib/release.ts    semantic-release wiring (detection and publishing)
 src/lib/changelog.ts  CHANGELOG.md sections
+src/lib/readme.ts     README release table updates
 test/                 vitest, mirrors src/lib and the commands
 patches/              pake-cli patch applied by pnpm on install
 dist/                 build output, git-ignored
@@ -97,8 +101,7 @@ the registry file and, with `--uninstall`, the installed app too.
 
 ## The pake-cli patch
 
-`patches/pake-cli@3.16.1.patch` (applied by pnpm on install, pinned in
-`pnpm-workspace.yaml` under `patchedDependencies`) makes popups work on macOS 26.
+`patches/pake-cli@3.22.0.patch` (applied by pnpm on install, pinned in `pnpm-workspace.yaml` under `patchedDependencies`) makes popups work on macOS 26.
 
 Pake builds a popup as a Tauri window, which crashes there. The patch answers
 wry with `NewWindowResponse::Allow` so the window is built from the
@@ -117,11 +120,4 @@ the patch has been re-rolled so the installed apps actually pick up the new CLI.
 
 ## The CLI
 
-oclif, one class per file in `src/commands/`, `topicSeparator: " "`. Commands are
-thin: they parse args and call `src/lib/`. All filesystem entry points take
-optional `dir` / `stateFile` / `distDir` overrides, which is how tests avoid
-touching the real registry.
-
-`src/lib/core.ts` holds everything shared: registry reads/writes, `dist/state.json`,
-semver bumping, id slugging and `run()` (a `spawnSync` wrapper returning a
-boolean).
+`citty`, one command module per file in `src/commands/`. Commands are thin: they validate flags, parse args, and call `src/lib/`. All filesystem entry points take optional `dir` / `appsDir` / `stateFile` / `distDir` overrides, which is how tests avoid touching the real registry.

@@ -19,8 +19,10 @@ import semanticRelease, {
 } from 'semantic-release'
 import type { ReleaseLink } from './readme'
 import { CHANGELOG_FILE, changelogSection, updateChangelog } from './changelog'
-import { appFile, appVersion, DIST_DIR, listAppIds, readApp, ROOT, run, writeApp } from './core'
+import { run } from './exec'
 import { buildApp } from './pake'
+import { DIST_DIR, ROOT } from './paths'
+import { appFile, appVersion, listAppIds, readApp, writeApp } from './registry'
 
 /**
  * Commits touching these paths change the output of every app: the shared
@@ -260,7 +262,9 @@ function commitBumps(releases: DetectedRelease[], log: (msg: string) => void): v
   // oxfmt keeps on one line: without this the bump commit lands on main
   // failing `pnpm format:check`, and the commit that fixes the formatting
   // touches apps/<id>.json again, releasing those same apps once more.
-  run('pnpm', ['format', ...files], { cwd: ROOT, stdio: 'ignore' })
+  if (!run('pnpm', ['format', ...files], { cwd: ROOT, stdio: 'ignore' })) {
+    throw new Error(`could not format bumped app configs: ${files.join(', ')}`)
+  }
   if (updateChangelog(sections)) {
     files.push(CHANGELOG_FILE)
   }

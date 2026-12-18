@@ -1,24 +1,32 @@
-import { Args, Command } from '@oclif/core'
-import { parseIds, selectApps } from '../lib/core'
+import { defineCommand } from 'citty'
+import { assertKnownFlags, CliError, resolveIO } from '../lib/cli-io'
 import { uninstallApp } from '../lib/pake'
+import { selectApps } from '../lib/registry'
+import { parseIds } from '../lib/version'
 
-export default class Uninstall extends Command {
-  static description = 'Remove the .app bundles from /Applications'
+const args = {
+  apps: {
+    description: 'Comma-separated IDs',
+    required: true,
+    type: 'positional',
+  },
+} as const
 
-  static examples = ['<%= config.bin %> uninstall telegram,slack']
-
-  static args = {
-    apps: Args.string({ description: 'Comma-separated IDs', required: true }),
-  }
-
-  async run(): Promise<void> {
-    const { args } = await this.parse(Uninstall)
-    const ids = parseIds(args.apps)
+export default defineCommand({
+  args,
+  meta: {
+    description: 'Remove the .app bundles from /Applications',
+    name: 'uninstall',
+  },
+  run({ args: parsed, data, rawArgs }) {
+    assertKnownFlags(rawArgs, args)
+    const io = resolveIO(data)
+    const ids = parseIds(parsed.apps)
     if (ids.length === 0) {
-      this.error('give at least one id: uninstall telegram,slack')
+      throw new CliError('give at least one id: uninstall telegram,slack')
     }
     for (const app of selectApps(ids)) {
-      uninstallApp(app, (msg) => this.log(msg))
+      uninstallApp(app, io.log)
     }
-  }
-}
+  },
+})

@@ -7,4 +7,4 @@ minimumReleaseAge: 0
 minimumReleaseAgeStrict: false
 
 patchedDependencies:
-  pake-cli@3.16.1: patches/pake-cli@3.16.1.patch
+  pake-cli@3.22.0: patches/pake-cli@3.22.0.patch

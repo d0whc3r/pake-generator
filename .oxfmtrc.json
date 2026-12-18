@@ -24,5 +24,12 @@
   },
   "sortPackageJson": true,
   "embeddedLanguageFormatting": "auto",
-  "ignorePatterns": [".agents/**", ".claude/**", "dist/**", "CHANGELOG.md", "pnpm-lock.yaml"]
+  "ignorePatterns": [
+    ".agents/**",
+    ".claude/**",
+    "dist/**",
+    "dist-cli/**",
+    "CHANGELOG.md",
+    "pnpm-lock.yaml"
+  ]
 }

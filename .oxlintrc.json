@@ -86,9 +86,6 @@
         "allowTernary": true
       }
     ],
-    "react-hooks/exhaustive-deps": "warn",
-    "react/jsx-curly-brace-presence": "warn",
-    "react/jsx-boolean-value": ["warn", "always"],
     "unicorn/prefer-array-find": "warn",
     "unicorn/prefer-array-some": "warn",
     "unicorn/prefer-array-flat-map": "warn",
@@ -138,5 +135,5 @@
       }
     }
   ],
-  "ignorePatterns": ["dist/**", "node_modules/**", ".agents/**", ".claude/**"]
+  "ignorePatterns": ["dist/**", "dist-cli/**", "node_modules/**", ".agents/**", ".claude/**"]
 }

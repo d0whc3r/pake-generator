@@ -13,8 +13,8 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before touching `src/`, and
 ## Setup
 
 ```sh
-nvm use                # Node from .nvmrc (>= 24)
-pnpm install           # also applies the pake-cli patch
+nvm use                # Node from .nvmrc (>= 26.13)
+pnpm install           # installs pnpm via devEngines and applies the pake-cli patch
 pnpm test
 ```
 

@@ -1,25 +1,25 @@
-import { type Command, Config } from '@oclif/core'
+import { runCommand } from 'citty'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Remake from '../src/commands/remake'
-import { run } from '../src/lib/core'
+import { run } from '../src/lib/exec'
 import { buildApp, installApp, pakeCliVersion } from '../src/lib/pake'
 
-// Same strategy as commands.test.ts: a temporary registry and a mocked pake
-// layer. On top of that, `run` is mocked so the "pnpm add pake-cli@latest"
-// never actually runs.
 const holder = vi.hoisted(() => ({ apps: '', state: '' }))
 
-vi.mock('../src/lib/core', async (importActual) => {
-  const actual = await importActual<typeof import('../src/lib/core')>()
+vi.mock('../src/lib/exec', () => ({
+  run: vi.fn(() => true),
+}))
+
+vi.mock('../src/lib/registry', async (importActual) => {
+  const actual = await importActual<typeof import('../src/lib/registry')>()
   return {
     ...actual,
     bumpAppVersion: (id: string, release: string, log: (msg: string) => void) =>
       actual.bumpAppVersion(id, release, log, holder.apps),
     readApp: (id: string) => actual.readApp(id, holder.apps),
-    run: vi.fn(() => true),
     selectApps: (ids: string[]) => actual.selectApps(ids, holder.apps),
   }
 })
@@ -36,12 +36,7 @@ const buildMock = vi.mocked(buildApp)
 const installMock = vi.mocked(installApp)
 const versionMock = vi.mocked(pakeCliVersion)
 
-let config: Config
 let tmp: string
-
-beforeAll(async () => {
-  config = await Config.load(process.cwd())
-})
 
 beforeEach(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pake-remake-'))
@@ -63,17 +58,15 @@ interface Captured {
 }
 
 async function runRemake(argv: string[]): Promise<Captured> {
-  const cmd: Command = new Remake(argv, config)
   const captured: Captured = { logs: [], warns: [] }
-  vi.spyOn(cmd, 'log').mockImplementation((msg = '') => {
-    captured.logs.push(msg)
-  })
-  vi.spyOn(cmd, 'warn').mockImplementation((input) => {
-    captured.warns.push(String(input))
-    return input
-  })
   try {
-    await cmd.run()
+    await runCommand(Remake, {
+      data: {
+        log: (msg: string) => captured.logs.push(msg),
+        warn: (msg: string) => captured.warns.push(msg),
+      },
+      rawArgs: argv,
+    })
   } catch (error) {
     throw Object.assign(error as Error, { captured })
   }

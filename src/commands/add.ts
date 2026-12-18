@@ -1,67 +1,107 @@
-import { Args, Command, Flags } from '@oclif/core'
+import { defineCommand } from 'citty'
 import fs from 'node:fs'
-import {
-  appFile,
-  isValidVersion,
-  PAKE_SCHEMA,
-  type PakeConfig,
-  slugify,
-  writeApp,
-} from '../lib/core'
+import { assertKnownFlags, CliError, resolveIO } from '../lib/cli-io'
+import { PAKE_SCHEMA } from '../lib/paths'
+import { appFile, type PakeConfig, writeApp } from '../lib/registry'
+import { isValidHttpUrl, isValidVersion, slugify } from '../lib/version'
 
-export default class Add extends Command {
-  static description = 'Register a new app by creating apps/<id>.json with the Pake config'
+const args = {
+  id: {
+    description: 'Internal identifier (defaults to the slug of the name)',
+    type: 'string',
+  },
+  identifier: {
+    description: 'Bundle ID (defaults to com.pake.<slug>)',
+    type: 'string',
+  },
+  name: {
+    description: 'App name (becomes the .app name)',
+    required: true,
+    type: 'string',
+  },
+  set: {
+    description: 'Pake option as key=value (repeatable, e.g. --set width=1200)',
+    type: 'string',
+  },
+  url: {
+    description: 'URL of the website to package',
+    required: true,
+    type: 'positional',
+  },
+  version: {
+    default: '1.0.0',
+    description: 'Initial version (appVersion)',
+    type: 'string',
+  },
+} as const
 
-  static examples = [
-    '<%= config.bin %> add https://web.whatsapp.com --name "WhatsApp" --set width=1200 --set hideTitleBar=true',
-  ]
+export default defineCommand({
+  args,
+  meta: {
+    description: 'Register a new app by creating apps/<id>.json with the Pake config',
+    name: 'add',
+  },
+  run({ args: parsed, data, rawArgs }) {
+    assertKnownFlags(rawArgs, args)
+    const io = resolveIO(data)
 
-  static args = {
-    url: Args.string({ description: 'URL of the website to package', required: true }),
-  }
+    if (!isValidHttpUrl(parsed.url)) {
+      throw new CliError(`invalid URL: "${parsed.url}" (expected http:// or https://)`)
+    }
+    if (!isValidVersion(parsed.version)) {
+      throw new CliError(`invalid version: "${parsed.version}" (use the x.y.z format)`)
+    }
 
-  static flags = {
-    id: Flags.string({ description: 'Internal identifier (defaults to the slug of the name)' }),
-    identifier: Flags.string({ description: 'Bundle ID (defaults to com.pake.<slug>)' }),
-    name: Flags.string({ description: 'App name (becomes the .app name)', required: true }),
-    set: Flags.string({
-      description: 'Pake option as key=value (repeatable, e.g. --set width=1200)',
-      multiple: true,
-    }),
-    version: Flags.string({ default: '1.0.0', description: 'Initial version (appVersion)' }),
-  }
-
-  async run(): Promise<void> {
-    const { args, flags } = await this.parse(Add)
-
-    if (!isValidVersion(flags.version)) {
-      this.error(`invalid version: "${flags.version}" (use the x.y.z format)`)
+    const nameSlug = slugify(parsed.name)
+    const id = parsed.id ?? nameSlug
+    if (!id) {
+      throw new CliError(`could not derive an id from name "${parsed.name}"; pass an explicit --id`)
     }
 
     const config: PakeConfig = {
       $schema: PAKE_SCHEMA,
-      appVersion: flags.version,
-      identifier: flags.identifier ?? `com.pake.${slugify(flags.name).replace(/-/g, '')}`,
-      name: flags.name,
-      url: args.url,
+      appVersion: parsed.version,
+      identifier: parsed.identifier ?? `com.pake.${id.replaceAll('-', '')}`,
+      name: parsed.name,
+      url: parsed.url,
     }
-    for (const entry of flags.set ?? []) {
+
+    for (const entry of collectSetValues(rawArgs)) {
       const eq = entry.indexOf('=')
       if (eq === -1) {
-        this.error(`--set ${entry} is not in key=value format`)
+        throw new CliError(`--set ${entry} is not in key=value format`)
       }
       config[entry.slice(0, eq)] = parseValue(entry.slice(eq + 1))
     }
 
-    const id = flags.id ?? slugify(flags.name)
     if (fs.existsSync(appFile(id))) {
-      this.error(`app "${id}" already exists (${appFile(id)})`)
+      throw new CliError(`app "${id}" already exists (${appFile(id)})`)
     }
 
     writeApp({ id, ...config })
-    this.log(`OK app "${config.name}" registered as apps/${id}.json (v${flags.version})`)
-    this.log(`   Next step: pnpm pake install ${id}`)
+    io.log(`OK app "${config.name}" registered as apps/${id}.json (v${parsed.version})`)
+    io.log(`   Next step: pnpm pake install ${id}`)
+  },
+})
+
+function collectSetValues(rawArgs: string[]): string[] {
+  const values: string[] = []
+  for (let i = 0; i < rawArgs.length; i += 1) {
+    const token = rawArgs[i]
+    if (token === '--') {
+      break
+    }
+    if (token === '--set') {
+      const next = rawArgs.at(i + 1)
+      if (next !== undefined) {
+        values.push(next)
+        i += 1
+      }
+    } else if (token.startsWith('--set=')) {
+      values.push(token.slice('--set='.length))
+    }
   }
+  return values
 }
 
 export function parseValue(value: string): unknown {

@@ -25,8 +25,22 @@ describe('cli error output', () => {
   })
 
   it('unknown flag prints a friendly message without a stack trace', () => {
-    const { stderr } = runCli(['add', '--flag-inexistente'])
-    expect(stderr).toContain('Nonexistent flag: --flag-inexistente')
+    const { stderr, code } = runCli([
+      'add',
+      'https://demo.com',
+      '--name',
+      'Demo',
+      '--flag-inexistente',
+    ])
+    expect(stderr).toContain('unknown flag: --flag-inexistente')
     expect(stderr).not.toMatch(/^\s+at /m)
+    expect(code).toBe(2)
+  })
+
+  it('invalid URL prints a friendly message without a stack trace', () => {
+    const { stderr, code } = runCli(['add', 'not-a-url', '--name', 'Demo'])
+    expect(stderr).toContain('invalid URL')
+    expect(stderr).not.toMatch(/^\s+at /m)
+    expect(code).toBe(1)
   })
 })

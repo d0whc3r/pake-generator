@@ -1,31 +1,36 @@
-import { Command, Flags } from '@oclif/core'
-import { bumpAppVersion, listAppIds, readApp } from '../lib/core'
-import { installApp } from '../lib/pake'
+import { defineCommand } from 'citty'
+import { assertKnownFlags, resolveIO } from '../lib/cli-io'
+import { listAppIds } from '../lib/registry'
+import { updateAppIds } from './update'
 
-export default class UpdateAll extends Command {
-  static description = 'bump + build + install every registered app in a single step'
+const args = {
+  debug: {
+    default: false,
+    description: 'Debug build with verbose output',
+    type: 'boolean',
+  },
+  release: {
+    default: 'patch',
+    description: 'patch | minor | major | explicit x.y.z version',
+    type: 'string',
+  },
+} as const
 
-  static examples = ['<%= config.bin %> update-all', '<%= config.bin %> update-all --release minor']
-
-  static flags = {
-    debug: Flags.boolean({ default: false, description: 'Debug build with verbose output' }),
-    release: Flags.string({
-      default: 'patch',
-      description: 'patch | minor | major | explicit x.y.z version',
-    }),
-  }
-
-  async run(): Promise<void> {
-    const { flags } = await this.parse(UpdateAll)
+export default defineCommand({
+  args,
+  meta: {
+    description: 'bump + build + install every registered app in a single step',
+    name: 'update-all',
+  },
+  run({ args: parsed, data, rawArgs }) {
+    assertKnownFlags(rawArgs, args)
+    const io = resolveIO(data)
     const ids = listAppIds()
     if (ids.length === 0) {
-      this.log('No apps registered. Add one with:')
-      this.log('  pnpm pake add https://example.com --name "Example"')
+      io.log('No apps registered. Add one with:')
+      io.log('  pnpm pake add https://example.com --name "Example"')
       return
     }
-    for (const id of ids) {
-      const app = bumpAppVersion(id, flags.release, (msg) => this.log(msg))
-      installApp(readApp(app.id), { debug: flags.debug, log: (msg) => this.log(msg) })
-    }
-  }
-}
+    updateAppIds(ids, { debug: parsed.debug, log: io.log, release: parsed.release })
+  },
+})

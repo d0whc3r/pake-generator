@@ -1,8 +1,8 @@
-import { type Command, Config } from '@oclif/core'
+import { type ArgsDef, type CommandDef, runCommand as runCittyCommand } from 'citty'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Add from '../src/commands/add'
 import Build from '../src/commands/build'
 import Bump from '../src/commands/bump'
@@ -11,34 +11,46 @@ import List from '../src/commands/list'
 import Remove from '../src/commands/remove'
 import Uninstall from '../src/commands/uninstall'
 import Update from '../src/commands/update'
+import UpdateAll from '../src/commands/update-all'
 import { buildApp, installApp, uninstallApp } from '../src/lib/pake'
 
-// The commands use core's default paths (the repo's apps/, dist/state.json).
-// We redirect them to a temporary directory and replace the pake layer with
-// mocks: what we test here is the CLI orchestration, not pake itself.
 const holder = vi.hoisted(() => ({ apps: '', dist: '', state: '' }))
 
-vi.mock('../src/lib/core', async (importActual) => {
-  const actual = await importActual<typeof import('../src/lib/core')>()
+vi.mock('../src/lib/paths', async (importActual) => {
+  const actual = await importActual<typeof import('../src/lib/paths')>()
   return {
     ...actual,
-    appFile: (id: string) => actual.appFile(id, holder.apps),
     get APPS_DIR() {
       return holder.apps
     },
-    bumpAppVersion: (id: string, release: string, log: (msg: string) => void) =>
-      actual.bumpAppVersion(id, release, log, holder.apps),
     get DIST_DIR() {
       return holder.dist
     },
-    listAppIds: () => actual.listAppIds(holder.apps),
-    readApp: (id: string) => actual.readApp(id, holder.apps),
-    readState: () => actual.readState(holder.state),
-    selectApps: (ids: string[]) => actual.selectApps(ids, holder.apps),
     get STATE_FILE() {
       return holder.state
     },
+  }
+})
+
+vi.mock('../src/lib/registry', async (importActual) => {
+  const actual = await importActual<typeof import('../src/lib/registry')>()
+  return {
+    ...actual,
+    appFile: (id: string) => actual.appFile(id, holder.apps),
+    bumpAppVersion: (id: string, release: string, log: (msg: string) => void) =>
+      actual.bumpAppVersion(id, release, log, holder.apps),
+    listAppIds: () => actual.listAppIds(holder.apps),
+    readApp: (id: string) => actual.readApp(id, holder.apps),
+    selectApps: (ids: string[]) => actual.selectApps(ids, holder.apps),
     writeApp: (app: Parameters<typeof actual.writeApp>[0]) => actual.writeApp(app, holder.apps),
+  }
+})
+
+vi.mock('../src/lib/state', async (importActual) => {
+  const actual = await importActual<typeof import('../src/lib/state')>()
+  return {
+    ...actual,
+    readState: () => actual.readState(holder.state),
     writeState: (state: Parameters<typeof actual.writeState>[0]) =>
       actual.writeState(state, holder.state),
   }
@@ -55,12 +67,7 @@ const buildMock = vi.mocked(buildApp)
 const installMock = vi.mocked(installApp)
 const uninstallMock = vi.mocked(uninstallApp)
 
-let config: Config
 let tmp: string
-
-beforeAll(async () => {
-  config = await Config.load(process.cwd())
-})
 
 beforeEach(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pake-cmd-'))
@@ -81,19 +88,18 @@ interface Captured {
   warns: string[]
 }
 
-type CommandClass = new (argv: string[], config: Config) => Command
-
-async function runCommand(CommandClass: CommandClass, argv: string[]): Promise<Captured> {
-  const cmd = new CommandClass(argv, config)
+async function runCommand<T extends ArgsDef>(
+  cmd: CommandDef<T>,
+  argv: string[],
+): Promise<Captured> {
   const captured: Captured = { logs: [], warns: [] }
-  vi.spyOn(cmd, 'log').mockImplementation((msg = '') => {
-    captured.logs.push(msg)
+  await runCittyCommand(cmd, {
+    data: {
+      log: (msg: string) => captured.logs.push(msg),
+      warn: (msg: string) => captured.warns.push(msg),
+    },
+    rawArgs: argv,
   })
-  vi.spyOn(cmd, 'warn').mockImplementation((input) => {
-    captured.warns.push(String(input))
-    return input
-  })
-  await cmd.run()
   return captured
 }
 
@@ -149,6 +155,16 @@ describe('add', () => {
       theme: 'dark',
       width: 1200,
     })
+  })
+
+  it('fails when the URL is not http(s)', async () => {
+    await expect(runCommand(Add, ['not-a-url', '--name', 'Demo'])).rejects.toThrow('invalid URL')
+  })
+
+  it('fails when the name cannot produce a non-empty slug and no --id is given', async () => {
+    await expect(runCommand(Add, ['https://demo.com', '--name', '!!!'])).rejects.toThrow(
+      'could not derive an id',
+    )
   })
 
   it('fails when the version is not x.y.z', async () => {
@@ -285,6 +301,24 @@ describe('update', () => {
     expect(installMock).toHaveBeenCalledTimes(1)
     expect(installMock.mock.calls[0][0]).toMatchObject({ appVersion: '2.0.0', id: 'demo' })
     expect(logs[0]).toContain('OK demo: v1.2.3 -> v2.0.0')
+  })
+})
+
+describe('update-all', () => {
+  it('bumps and installs every registered app', async () => {
+    seedApp('slack', { appVersion: '1.0.0' })
+    seedApp('figma', { appVersion: '2.0.0' })
+    await runCommand(UpdateAll, ['--release', 'minor'])
+
+    expect(readSeededApp('figma').appVersion).toBe('2.1.0')
+    expect(readSeededApp('slack').appVersion).toBe('1.1.0')
+    expect(installMock.mock.calls.map(([app]) => app.id)).toEqual(['figma', 'slack'])
+  })
+
+  it('prints a helpful message when no apps are registered', async () => {
+    const { logs } = await runCommand(UpdateAll, [])
+    expect(logs[0]).toContain('No apps registered')
+    expect(installMock).not.toHaveBeenCalled()
   })
 })
 

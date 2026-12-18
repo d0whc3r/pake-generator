@@ -34,7 +34,7 @@ pnpm pake install slack
 ## Requirements
 
 - macOS with Xcode Command Line Tools
-- Node.js >= 24 (see `.nvmrc`) and pnpm
+- Node.js >= 26.13 (see `.nvmrc` and `devEngines` in `package.json`) and pnpm 12
 - Rust (`rustup` or `brew install rust`)
 - `pnpm install` — pulls in the pinned `pake-cli` and applies the patch
 

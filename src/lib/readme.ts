@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { ROOT } from './core'
+import { ROOT } from './paths'
 
 export const README_FILE = path.join(ROOT, 'README.md')
 

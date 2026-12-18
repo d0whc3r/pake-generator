@@ -1,20 +1,18 @@
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import { run } from './exec'
 import {
-  type AppEntry,
-  appFile,
   APPLICATIONS_DIR,
-  appVersion,
+  APPS_DIR,
   DIST_DIR,
   INJECT_DIR,
   PAKE_BIN,
-  readState,
   ROOT,
-  run,
   STATE_FILE,
-  writeState,
-} from './core'
+} from './paths'
+import { type AppEntry, appFile, appVersion } from './registry'
+import { readState, writeState } from './state'
 
 interface PakeResult {
   ok: boolean
@@ -24,17 +22,20 @@ interface PakeResult {
 }
 
 export function pakeCliVersion(): string | null {
-  try {
-    const pkg: unknown = JSON.parse(
-      fs.readFileSync(path.join(ROOT, 'node_modules', 'pake-cli', 'package.json'), 'utf8'),
-    )
-    if (typeof pkg === 'object' && pkg !== null && 'version' in pkg) {
-      return typeof pkg.version === 'string' ? pkg.version : null
-    }
-    return null
-  } catch {
+  const pkgPath = path.join(ROOT, 'node_modules', 'pake-cli', 'package.json')
+  if (!fs.existsSync(pkgPath)) {
     return null
   }
+  const pkg: unknown = JSON.parse(fs.readFileSync(pkgPath, 'utf8'))
+  if (
+    typeof pkg === 'object' &&
+    pkg !== null &&
+    'version' in pkg &&
+    typeof pkg.version === 'string'
+  ) {
+    return pkg.version
+  }
+  return null
 }
 
 // Pake bundles into a .dmg depending on "targets"; we extract the .app to install it.
@@ -107,20 +108,36 @@ function isStringArray(value: unknown): value is string[] {
 }
 
 export interface BuildOptions {
+  appsDir?: string
   debug?: boolean
   distDir?: string
+  injectDir?: string
   log?: (msg: string) => void
   stateFile?: string
 }
 
 export function buildApp(app: AppEntry, options: BuildOptions = {}): string {
-  const { debug = false, distDir = DIST_DIR, log = console.log, stateFile = STATE_FILE } = options
+  const {
+    appsDir = APPS_DIR,
+    debug = false,
+    distDir = DIST_DIR,
+    injectDir = INJECT_DIR,
+    log = console.log,
+    stateFile = STATE_FILE,
+  } = options
   const version = appVersion(app)
   const outDir = path.join(distDir, app.id)
   fs.rmSync(outDir, { force: true, recursive: true })
   fs.mkdirSync(outDir, { recursive: true })
 
-  const args = [app.url, '--config', appFile(app.id), '--app-version', version, ...injectArgs(app)]
+  const args = [
+    app.url,
+    '--config',
+    appFile(app.id, appsDir),
+    '--app-version',
+    version,
+    ...injectArgs(app, injectDir),
+  ]
   // --json: logs to stderr, a single JSON result object to stdout (agent mode).
   args.push('--json')
   if (debug) {
@@ -198,7 +215,14 @@ export function installApp(app: AppEntry, options: InstallOptions = {}): void {
   }
   if (!bundle) {
     log(`>> ${app.id}: no build for v${version}, building...`)
-    bundle = buildApp(app, { debug: options.debug, distDir, log, stateFile })
+    bundle = buildApp(app, {
+      appsDir: options.appsDir,
+      debug: options.debug,
+      distDir,
+      injectDir: options.injectDir,
+      log,
+      stateFile,
+    })
   }
 
   const target = path.join(applicationsDir, path.basename(bundle))

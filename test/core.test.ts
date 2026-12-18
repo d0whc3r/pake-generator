@@ -2,21 +2,17 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { run } from '../src/lib/exec'
 import {
   appVersion,
   bumpAppVersion,
-  bumpVersion,
-  isValidVersion,
   listAppIds,
-  parseIds,
   readApp,
-  readState,
-  run,
   selectApps,
-  slugify,
   writeApp,
-  writeState,
-} from '../src/lib/core'
+} from '../src/lib/registry'
+import { readState, writeState } from '../src/lib/state'
+import { bumpVersion, isValidHttpUrl, isValidVersion, parseIds, slugify } from '../src/lib/version'
 
 describe('slugify', () => {
   it('lowercases and joins with hyphens', () => {
@@ -33,6 +29,19 @@ describe('slugify', () => {
 
   it('returns an empty string when there is nothing usable', () => {
     expect(slugify('!!!')).toBe('')
+  })
+})
+
+describe('isValidHttpUrl', () => {
+  it('accepts http and https URLs', () => {
+    expect(isValidHttpUrl('https://example.com')).toBe(true)
+    expect(isValidHttpUrl('http://localhost:3000/app')).toBe(true)
+  })
+
+  it('rejects non-http schemes and malformed URLs', () => {
+    expect(isValidHttpUrl('not-a-url')).toBe(false)
+    expect(isValidHttpUrl('ftp://example.com')).toBe(false)
+    expect(isValidHttpUrl('javascript:alert(1)')).toBe(false)
   })
 })
 
@@ -128,6 +137,11 @@ describe('app registry (fs)', () => {
     expect(app).toEqual({ id: 'demo', name: 'Demo', url: 'https://demo.com', width: 1200 })
   })
 
+  it('readApp wraps JSON parse errors with the file path', () => {
+    fs.writeFileSync(path.join(dir, 'broken.json'), '{not valid json')
+    expect(() => readApp('broken', dir)).toThrow('could not parse')
+  })
+
   it('listAppIds returns sorted ids and ignores non-JSON files', () => {
     writeApp({ id: 'slack', name: 'Slack', url: 'https://slack.com' }, dir)
     writeApp({ id: 'figma', name: 'Figma', url: 'https://figma.com' }, dir)
@@ -195,6 +209,11 @@ describe('build state (fs)', () => {
 
   it('readState returns an empty object when the file does not exist', () => {
     expect(readState(file)).toEqual({})
+  })
+
+  it('readState wraps JSON parse errors with the file path', () => {
+    fs.writeFileSync(file, '{broken')
+    expect(() => readState(file)).toThrow('could not parse build state')
   })
 
   it('writeState + readState round-trip creating the directory', () => {

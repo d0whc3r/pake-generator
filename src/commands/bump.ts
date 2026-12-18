@@ -1,25 +1,30 @@
-import { Args, Command } from '@oclif/core'
-import { bumpAppVersion } from '../lib/core'
+import { defineCommand } from 'citty'
+import { assertKnownFlags, resolveIO } from '../lib/cli-io'
+import { bumpAppVersion } from '../lib/registry'
 
-export default class Bump extends Command {
-  static description = 'Bump the appVersion field of apps/<id>.json'
+const args = {
+  id: {
+    description: 'App ID',
+    required: true,
+    type: 'positional',
+  },
+  release: {
+    default: 'patch',
+    description: 'patch | minor | major | explicit x.y.z version',
+    required: false,
+    type: 'positional',
+  },
+} as const
 
-  static examples = [
-    '<%= config.bin %> bump telegram',
-    '<%= config.bin %> bump telegram minor',
-    '<%= config.bin %> bump telegram 2.0.0',
-  ]
-
-  static args = {
-    id: Args.string({ description: 'App ID', required: true }),
-    release: Args.string({
-      default: 'patch',
-      description: 'patch | minor | major | explicit x.y.z version',
-    }),
-  }
-
-  async run(): Promise<void> {
-    const { args } = await this.parse(Bump)
-    bumpAppVersion(args.id, args.release, (msg) => this.log(msg))
-  }
-}
+export default defineCommand({
+  args,
+  meta: {
+    description: 'Bump the appVersion field of apps/<id>.json',
+    name: 'bump',
+  },
+  run({ args: parsed, data, rawArgs }) {
+    assertKnownFlags(rawArgs, args)
+    const io = resolveIO(data)
+    bumpAppVersion(parsed.id, parsed.release, io.log)
+  },
+})

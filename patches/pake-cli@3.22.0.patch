@@ -1,40 +1,40 @@
 diff --git a/src-tauri/Cargo.lock b/src-tauri/Cargo.lock
-index 6ad9e4dd10fe91ecbdb296577646db87bfa9d223..a00f826d82c9a5b45424d77522011fd57a61d7fe 100644
+index fb430f12d07159eb8770ade7d347f02292816e37..a3de0ee0588aca9f1de2b652b9a51991984224d8 100644
 --- a/src-tauri/Cargo.lock
 +++ b/src-tauri/Cargo.lock
-@@ -2572,6 +2572,7 @@ dependencies = [
-  "objc2-app-kit",
+@@ -2868,6 +2868,7 @@ dependencies = [
   "objc2-foundation",
   "objc2-web-kit",
+  "psl",
 + "regex",
   "serde",
   "serde_json",
-  "tauri",
+  "sha2 0.11.1",
 diff --git a/src-tauri/Cargo.toml b/src-tauri/Cargo.toml
-index 35e65a8e02ee009a793cf22f3e341f44db176861..c1b507517f0cbde93efc3cf8cfaf557056e2b41f 100644
+index e46f6b2b8e425d16f5b6a6958543bc44d7b5507d..9fdec6628c388518231779a8443a4fc63d299909 100644
 --- a/src-tauri/Cargo.toml
 +++ b/src-tauri/Cargo.toml
-@@ -21,6 +21,7 @@ tauri-build = { version = "2.5.5", features = [] }
- serde_json = "1.0.149"
- serde = { version = "1.0.228", features = ["derive"] }
- tokio = { version = "1.49.0", features = ["time"] }
-+regex = "1.12"
- tauri = { version = "2.10.2", features = [
-   "tray-icon",
-   "image-ico",
+@@ -25,6 +25,7 @@ base64 = "0.23.1"
+ sha2 = "0.11.1"
+ psl = "2.1.261"
+ tokio = { version = "1.54.1", features = ["time", "fs"] }
++regex = "1.13"
+ # Content blocking (feature `content-blocking`): Brave's filter engine, MPL-2.0.
+ # Without single-thread its Engine is Send + Sync for the WebView2 handler.
+ adblock = { version = "0.13.6", default-features = false, features = [
 diff --git a/src-tauri/src/app/window.rs b/src-tauri/src/app/window.rs
-index 31579ffb30693f46f9e75c5d14309b75ca0fb400..7214676dc696f99f7c2e9bd245bc246b877624d6 100644
+index 426fde39549f94b8749a8b301218563ab6b17761..38a6403382c570aa6810421ec3a31048499e74ae 100644
 --- a/src-tauri/src/app/window.rs
 +++ b/src-tauri/src/app/window.rs
-@@ -20,6 +20,7 @@ use tauri::{
-     webview::{DownloadEvent, NewWindowFeatures, NewWindowResponse},
+@@ -27,6 +27,7 @@ use tauri::{
+     webview::{NewWindowFeatures, NewWindowResponse},
      AppHandle, Config, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
  };
 +use tauri_plugin_opener::OpenerExt;
  
  #[cfg(target_os = "windows")]
  use windows_sys::Win32::UI::{
-@@ -172,6 +173,66 @@ pub fn reapply_window_icon(window: &WebviewWindow) {
+@@ -308,6 +309,83 @@ pub fn reapply_window_icon(window: &WebviewWindow) {
  #[cfg(not(target_os = "windows"))]
  pub fn reapply_window_icon(_window: &WebviewWindow) {}
  
@@ -98,17 +98,10 @@ index 31579ffb30693f46f9e75c5d14309b75ca0fb400..7214676dc696f99f7c2e9bd245bc246b
 +    });
 +}
 +
- struct WindowBuildOptions<'a> {
-     label: &'a str,
-     url: WebviewUrl,
-@@ -179,6 +240,24 @@ struct WindowBuildOptions<'a> {
-     new_window_features: Option<NewWindowFeatures>,
- }
- 
 +// Mirrors the routing event.js applies to links: internal_url_regex (compiled
 +// by the CLI from --safe-domain) decides what may stay inside the app. An
-+// empty or invalid pattern means "everything http(s) is external", which
-+// matches the JS fallback to plain domain checks failing closed here.
++// empty or invalid pattern means "everything http(s) is external", failing
++// closed here.
 +fn is_internal_popup_url(internal_pattern: &str, url: &str) -> bool {
 +    if internal_pattern.is_empty() {
 +        return false;
@@ -122,31 +115,46 @@ index 31579ffb30693f46f9e75c5d14309b75ca0fb400..7214676dc696f99f7c2e9bd245bc246b
 +    }
 +}
 +
+ struct WindowBuildOptions<'a> {
+     label: &'a str,
+     url: WebviewUrl,
+@@ -516,6 +594,7 @@ mod popup_tests {
+     }
+ }
+ 
 +#[allow(dead_code)] // kept for reference: the popup path Allow replaces
  fn open_requested_window(
      app: &AppHandle,
      config: &PakeConfig,
-@@ -473,23 +552,38 @@ fn build_window(
-     }
- 
-     if window_config.new_window {
-+        // External http(s) popups do not belong in the app. event.js already
-+        // routes the ones it can see (anchor clicks, window.open) to the
-+        // system browser, but new windows also reach the webview natively:
-+        // target=_blank form posts, clicks inside shadow roots, or scripts in
-+        // popups without Tauri access. Catch those here and hand them to the
-+        // system browser instead of letting wry open an in-app window for
-+        // them. about:blank and non-routable URLs stay: a popup that navigates
-+        // itself through window.opener (a Slack huddle, for one) has no URL to
-+        // route yet.
+@@ -1172,33 +1251,28 @@ fn build_window(
+     {
+         let allow_new_window = window_config.new_window;
          let app_handle = app.clone();
 -        let popup_config = config.clone();
 -        let popup_tauri_config = tauri_config.clone();
--        window_builder = window_builder.on_new_window(move |target_url, features| {
+-        let opener = label.to_string();
++        let internal_pattern = window_config.internal_url_regex.clone();
++        // Keep wry's native popup on macOS instead of open_requested_window: a
++        // window WebKit builds from the configuration it handed over is the
++        // only kind that carries a real window.opener into the popup (a Slack
++        // huddle fills itself through it), avoids the createNewPage aborts
++        // seen on macOS 26 when another configuration is involved, and honors
++        // the window features (size, resizing) the page asked for.
+         window_builder = window_builder.on_new_window(move |target_url, features| {
+-            // Even without --new-window, two-stage popups need a real webview
+-            // with our download delegate, never a proxy for the main window.
+-            // So does a popup that asks for a size: the injected scripts send
+-            // only a sign-in popup or one of the app's own site here sized,
+-            // and it must start at its address to keep its opener (WebKitGTK
+-            // reports no size, so Linux is unchanged).
+             if !builds_requested_popup(allow_new_window, &target_url, features.size().is_some()) {
+                 return NewWindowResponse::Deny;
+             }
 -            match open_requested_window(
 -                &app_handle,
 -                &popup_config,
 -                &popup_tauri_config,
+-                &opener,
 -                target_url,
 -                features,
 -            ) {
@@ -154,17 +162,6 @@ index 31579ffb30693f46f9e75c5d14309b75ca0fb400..7214676dc696f99f7c2e9bd245bc246b
 -                Err(error) => {
 -                    eprintln!("[Pake] Failed to open requested window: {error}");
 -                    NewWindowResponse::Deny
-+        let internal_pattern = window_config.internal_url_regex.clone();
-+        // Upstream now builds popups as Tauri windows: 3.16 swapped the opener
-+        // configuration's content controller (prepare_macos_new_window_
-+        // configuration) so its IPC handlers register once. Keep wry's native
-+        // popup instead: a window WebKit builds from the configuration it
-+        // handed over is the only kind that carries a real window.opener into
-+        // the popup (a Slack huddle fills itself through it), avoids the
-+        // createNewPage aborts seen on macOS 26 when another configuration is
-+        // involved, and honors the window features (size, resizing) the page
-+        // asked for.
-+        window_builder = window_builder.on_new_window(move |target_url, _features| {
 +            let url = target_url.as_str();
 +            let routable = url.starts_with("https://") || url.starts_with("http://");
 +            if routable && !is_internal_popup_url(&internal_pattern, url) {
@@ -180,15 +177,15 @@ index 31579ffb30693f46f9e75c5d14309b75ca0fb400..7214676dc696f99f7c2e9bd245bc246b
      }
  
 diff --git a/src-tauri/src/inject/event.js b/src-tauri/src/inject/event.js
-index dabe8247623d6d122ccbf2caaf83510af1d1f7e7..75f4c660abb8a5924c46a2b0a26f0f6d4830dfbc 100644
+index 3e6c1270a4a791a493023eff1fedd7d807e80e60..0b93d3a559d3e9ac47a77e9db8127b4b0fa6e086 100644
 --- a/src-tauri/src/inject/event.js
 +++ b/src-tauri/src/inject/event.js
-@@ -715,6 +715,28 @@ document.addEventListener("DOMContentLoaded", () => {
-     invoke("plugin:shell|open", {
-       path: url,
+@@ -898,6 +898,31 @@ document.addEventListener("DOMContentLoaded", () => {
+     invoke("plugin:opener|open_url", {
+       url,
      }).catch((error) => {
 +      // Popups (a Slack huddle, for one) are not Tauri-managed webviews: the
-+      // shell permission covers only the main "pake" webview, so their invoke
++      // opener permission covers only the main "pake" webview, so their invoke
 +      // is rejected. Ask the opener to open the URL on our behalf.
 +      try {
 +        if (
@@ -199,31 +196,28 @@ index dabe8247623d6d122ccbf2caaf83510af1d1f7e7..75f4c660abb8a5924c46a2b0a26f0f6d
 +          return;
 +        }
 +      } catch (openerError) {
-+        console.error("Failed to delegate URL to the opener window:", openerError);
++        console.error(
++          "Failed to delegate URL to the opener window:",
++          openerError,
++        );
 +      }
-+      console.error("Failed to open URL with shell:", url, error);
++      console.error("Failed to open URL with opener:", url, error);
 +    });
 +  };
 +
 +  // Lets popups route external links through a window whose webview label
-+  // ("pake") holds the shell:allow-open permission.
++  // ("pake") holds the opener permission.
 +  window.pakeOpenExternal = (url) => {
-+    invoke("plugin:shell|open", { path: url }).catch((error) => {
-       console.error("Failed to open URL with shell:", url, error);
++    invoke("plugin:opener|open_url", { url }).catch((error) => {
+       console.error("Failed to open URL with opener:", url, error);
      });
    };
-@@ -869,6 +891,14 @@ document.addEventListener("DOMContentLoaded", () => {
+@@ -1219,7 +1244,7 @@ document.addEventListener("DOMContentLoaded", () => {
+     const normalizedUrl = normalizeAnchorHref(url);
+     // A two-stage popup needs its own WindowProxy. Returning the main window
+     // makes a later popup.location assignment navigate away from the app.
+-    if (/^about:blank(?:[?#]|$)/i.test(normalizedUrl)) {
++    if (!normalizedUrl || /^about:blank(?:[?#]|$)/i.test(normalizedUrl)) {
        return originalWindowOpen.call(window, url, name, specs);
      }
- 
-+    // Popups the site fills through window.opener (a Slack huddle, for one)
-+    // start as about:blank. There is no URL to navigate or to hand to the
-+    // system browser: the only thing that works is a real window, so go
-+    // straight to the native handler.
-+    if (!url || url === "about:blank") {
-+      return originalWindowOpen.call(window, url, name, specs);
-+    }
-+
-     // Avoid macOS WebKit auth-popup crashes by navigating auth URLs in-place.
-     if (window.isAuthPopup(url, name)) {
-       try {
+     if (normalizedUrl.startsWith("#")) {

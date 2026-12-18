@@ -3,7 +3,6 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { appFile, PAKE_BIN, readState } from '../src/lib/core'
 import {
   buildApp,
   injectArgs,
@@ -12,6 +11,9 @@ import {
   resolveBundle,
   uninstallApp,
 } from '../src/lib/pake'
+import { PAKE_BIN } from '../src/lib/paths'
+import { appFile } from '../src/lib/registry'
+import { readState } from '../src/lib/state'
 
 vi.mock('node:child_process', () => ({ spawnSync: vi.fn() }))
 

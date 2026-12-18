@@ -1,24 +1,33 @@
-import { Args, Command, Flags } from '@oclif/core'
-import { parseIds, selectApps } from '../lib/core'
+import { defineCommand } from 'citty'
+import { assertKnownFlags, resolveIO } from '../lib/cli-io'
 import { installApp } from '../lib/pake'
+import { selectApps } from '../lib/registry'
+import { parseIds } from '../lib/version'
 
-export default class Install extends Command {
-  static description = 'Build if needed and install the .app into /Applications'
+const args = {
+  apps: {
+    description: 'Comma-separated IDs (empty = all)',
+    required: false,
+    type: 'positional',
+  },
+  debug: {
+    default: false,
+    description: 'Debug build with verbose output',
+    type: 'boolean',
+  },
+} as const
 
-  static examples = ['<%= config.bin %> install telegram', '<%= config.bin %> install']
-
-  static args = {
-    apps: Args.string({ description: 'Comma-separated IDs (empty = all)', required: false }),
-  }
-
-  static flags = {
-    debug: Flags.boolean({ default: false, description: 'Debug build with verbose output' }),
-  }
-
-  async run(): Promise<void> {
-    const { args, flags } = await this.parse(Install)
-    for (const app of selectApps(parseIds(args.apps))) {
-      installApp(app, { debug: flags.debug, log: (msg) => this.log(msg) })
+export default defineCommand({
+  args,
+  meta: {
+    description: 'Build if needed and install the .app into /Applications',
+    name: 'install',
+  },
+  run({ args: parsed, data, rawArgs }) {
+    assertKnownFlags(rawArgs, args)
+    const io = resolveIO(data)
+    for (const app of selectApps(parseIds(parsed.apps))) {
+      installApp(app, { debug: parsed.debug, log: io.log })
     }
-  }
-}
+  },
+})
