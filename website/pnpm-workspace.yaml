@@ -4,5 +4,6 @@ allowBuilds:
 
 overrides:
   "@astrojs/mdx": 8.1.0
-  # Security fix: svgo and css-select pin css-what to a vulnerable range.
+  # Security fix: svgo and css-select pin css-what and domutils to vulnerable ranges.
   css-what: ^8.1.0
+  "domutils@<4.1.0": 4.1.0
